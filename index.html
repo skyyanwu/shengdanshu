@@ -11,15 +11,11 @@
     width: 100%; height: 100%;
     overflow: hidden;
     background: #04060c;
-    overscroll-behavior: none;         /* 阻止安卓下拉刷新 / 橡皮筋回弹 */
-    -webkit-text-size-adjust: 100%;    /* 阻止系统自动放大文字 */
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none; user-select: none;
   }
-  /* 关键修复：touch-action 只能加在画布上。
-     按 CSS 规范，祖先上的 touch-action 会与后代取交集，
-     若写死在 body 上，弹窗和输入框也会被判为 none，
-     安卓上会出现「点星星无响应」「输入框点不进去」。 */
   canvas {
     display: block; position: fixed; inset: 0; width: 100%; height: 100%;
     touch-action: none;
@@ -38,6 +34,51 @@
     transition: opacity 1.2s ease;
   }
 
+  /* ---------- 全屏 / 横竖屏 控制按钮 ---------- */
+  .controls {
+    position: fixed;
+    top: calc(16px + env(safe-area-inset-top));
+    right: calc(16px + env(safe-area-inset-right));
+    display: flex;
+    gap: 10px;
+    z-index: 20;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .controls.hidden {
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+  }
+  .controls button {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(200, 215, 245, 0.22);
+    background: rgba(16, 24, 46, 0.42);
+    color: rgba(218, 228, 255, 0.82);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.12s, border-color 0.2s;
+    -webkit-tap-highlight-color: transparent;
+    padding: 0;
+    touch-action: manipulation;
+  }
+  .controls button:hover {
+    background: rgba(50, 70, 120, 0.55);
+    border-color: rgba(200, 215, 245, 0.4);
+  }
+  .controls button:active { transform: scale(0.9); }
+  .controls button.is-active {
+    background: rgba(120, 150, 220, 0.5);
+    border-color: rgba(180, 200, 255, 0.5);
+    color: #fff;
+  }
+  .controls svg { width: 19px; height: 19px; fill: currentColor; }
+
   /* ---------- 许愿输入框 ---------- */
   .wish-overlay {
     position: fixed;
@@ -46,7 +87,7 @@
     align-items: center;
     justify-content: center;
     padding: 24px;
-    overflow-y: auto;                 /* 键盘顶上来、空间不够时可滚动，避免卡片被裁切 */
+    overflow-y: auto;
     background: rgba(2, 4, 10, 0.55);
     backdrop-filter: blur(7px);
     -webkit-backdrop-filter: blur(7px);
@@ -54,7 +95,7 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.35s ease;
-    touch-action: manipulation;        /* 允许输入框正常点选，同时禁用双击缩放 */
+    touch-action: manipulation;
   }
   .wish-overlay.show {
     opacity: 1;
@@ -62,7 +103,7 @@
   }
   .wish-card {
     width: min(420px, 100%);
-    margin: auto;                     /* 配合 overflow-y:auto，溢出时仍可居中并滚动 */
+    margin: auto;
     background: linear-gradient(160deg, rgba(22, 32, 58, 0.94), rgba(9, 14, 30, 0.97));
     border: 1px solid rgba(160, 190, 255, 0.22);
     border-radius: 22px;
@@ -90,13 +131,13 @@
     border: 1px solid rgba(150, 180, 255, 0.25);
     background: rgba(8, 14, 30, 0.8);
     color: #eaf1ff;
-    font-size: 16px;                  /* 关键：必须 >=16px，否则 iOS 聚焦时会自动放大整个页面 */
+    font-size: 16px;
     letter-spacing: 1px;
     outline: none;
     transition: border-color 0.25s, box-shadow 0.25s;
-    -webkit-user-select: text;        /* 覆盖 body 上的 user-select:none，否则输入框内无法选字/拖光标 */
+    -webkit-user-select: text;
     user-select: text;
-    -webkit-appearance: none;         /* 去掉 iOS 内阴影 */
+    -webkit-appearance: none;
     appearance: none;
   }
   .wish-input::placeholder {
@@ -157,7 +198,7 @@
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     white-space: nowrap;
-    max-width: 90vw;                 /* 防止长文案溢出屏幕 */
+    max-width: 90vw;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -171,6 +212,15 @@
 <canvas id="c"></canvas>
 <div class="tip" id="tip">拖动旋转 · 双击绽放 · 点击星星许愿</div>
 
+<div class="controls" id="controls">
+  <button id="btnFull" title="全屏切换" aria-label="全屏切换">
+    <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+  </button>
+  <button id="btnRotate" title="切换横竖屏" aria-label="切换横竖屏">
+    <svg viewBox="0 0 24 24"><path d="M16.48 2.52c3.27 1.55 5.61 4.72 5.66 8.49V12h-2v-.99c-.04-2.96-1.52-5.55-3.83-7.01l1.17-1.48zM10 4H4v6h2V7.41l4.33 4.33 1.41-1.41L7.41 6H10V4zm4 16h6v-6h-2v2.59l-4.33-4.33-1.41 1.41L16.59 18H14v2zM7.52 21.48c-3.27-1.55-5.61-4.72-5.66-8.49H4c.04 2.96 1.52 5.55 3.83 7.01l-1.31 1.48z"/></svg>
+  </button>
+</div>
+
 <div class="wish-overlay" id="wishOverlay" aria-hidden="true">
   <div class="wish-card">
     <div class="wish-title">✨ 许 下 你 的 愿 望 ✨</div>
@@ -178,6 +228,8 @@
            placeholder="写下愿望，让流星带走它…"
            autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
            enterkeyhint="done">
+    <input id="wishHp" type="text" tabindex="-1" aria-hidden="true" autocomplete="off"
+           style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;">
     <div class="wish-actions">
       <button class="wish-cancel" id="wishCancel">取 消</button>
       <button class="wish-submit" id="wishSubmit">许 愿</button>
@@ -186,6 +238,7 @@
 </div>
 <div class="toast" id="toast">愿望已寄往星空 ✨</div>
 
+<script src="wish-config.js"></script>
 <script>
 (function () {
 'use strict';
@@ -216,7 +269,6 @@ const ORN_COLORS = [
   'hsl(300,82%,64%)', 'hsl(160,88%,56%)'
 ];
 
-// 流星雨参数
 const METEOR_COUNT = 48;
 const METEOR_TRAIL = 22;
 
@@ -243,21 +295,21 @@ let lastTap = 0;
 let downTime = 0, downX = 0, downY = 0, moved = false;
 let DT = 0.016;
 
-// ---- 交互防抖时间哨兵（安卓上双击/穿透问题全靠这三个）----
-let burstBlockUntil  = 0;   // 该时间点之前不触发「绽放」，防止刚开/关许愿框就炸树
-let canvasBlockUntil = 0;   // 该时间点之前忽略画布 pointerdown，防止弹窗瞬间的穿透按下
-let wishGuardUntil   = 0;   // 该时间点之前忽略遮罩空白点击，防止开窗那一下把它自己关掉
+let burstBlockUntil  = 0;
+let canvasBlockUntil = 0;
+let wishGuardUntil   = 0;
 
 const G = { starT: -1 };
 
-// 星星屏幕坐标（用于点击检测）
 let starScreen = null;
 
-// 许愿 & 流星雨状态
 let wishOpen = false;
 let pendingResize = false;
 let meteorRainTimer = 0;
 let meteors = [];
+
+// 记录最近一次处理时的窗口尺寸，用于判断 mobile/desktop 阈值是否跨越
+let lastW = 0, lastH = 0;
 
 // ================= 工具 =================
 function rand(a, b) { return a + Math.random() * (b - a); }
@@ -273,8 +325,8 @@ function releaseDelay(hy) {
   return u * 1.5;
 }
 
-// ================= 尺寸 =================
-function resize() {
+// ================= 尺寸：拆成「画布适配」与「树重建」 =================
+function resizeCanvas() {
   W = window.innerWidth;
   H = window.innerHeight;
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -293,16 +345,66 @@ function resize() {
   bgGrad.addColorStop(0, '#0b1830');
   bgGrad.addColorStop(0.45, '#060d1c');
   bgGrad.addColorStop(1, '#02040a');
+}
 
+// 全量：重建所有粒子（只在 mobile/desktop 阈值跨越时用）
+function fullResize() {
+  resizeCanvas();
   buildAll();
-
-  // 如果流星雨正在进行，按新尺寸重新生成
   if (meteorRainTimer > 0) refillMeteors();
+  lastW = window.innerWidth;
+  lastH = window.innerHeight;
+}
+
+// 轻量：只适配画布与屏幕空间粒子，树粒子的世界坐标保持不动
+// 全屏切换、键盘收起、方向翻转都走这条路，树不会重建
+function lightResize() {
+  const oldW = W, oldH = H;
+  resizeCanvas();
+
+  const sx = oldW > 0 ? W / oldW : 1;
+  const sy = oldH > 0 ? H / oldH : 1;
+
+  if (sx !== 1 || sy !== 1) {
+    for (let i = 0; i < snow.length; i++) {
+      const p = snow[i];
+      p.x *= sx;
+      p.y *= sy;
+      if (p.x < -20 || p.x > W + 20) p.x = Math.random() * W;
+      if (p.y < -20 || p.y > H + 20) p.y = Math.random() * H;
+    }
+    for (let i = 0; i < bgStars.length; i++) {
+      const s = bgStars[i];
+      s.x *= sx;
+      s.y *= sy;
+      if (s.x < -10 || s.x > W + 10) s.x = Math.random() * W;
+      if (s.y < -10 || s.y > H + 10) s.y = Math.random() * H * 0.9;
+    }
+  }
 }
 
 function handleResize() {
   if (wishOpen) { pendingResize = true; return; }
-  resize();
+
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  if (!lastW || !lastH) {
+    fullResize();
+    return;
+  }
+
+  // 只有「手机 ↔ 桌面」粒子密度档位切换时才重建树
+  const wasMobile = Math.min(lastW, lastH) < 700;
+  const isMobile = Math.min(w, h) < 700;
+
+  if (wasMobile !== isMobile) {
+    fullResize();
+  } else {
+    lightResize();
+    lastW = w;
+    lastH = h;
+  }
 }
 
 // ================= 构建 =================
@@ -546,36 +648,26 @@ class Meteor {
   constructor() { this.reset(true); }
 
   reset(initial) {
-    const portrait = H > W;                       // 是否竖屏（手机端）
-    const base = clamp(W / 110, 5, 14);           // 基础速度随屏宽自适应
+    const portrait = H > W;
+    const base = clamp(W / 110, 5, 14);
     const speed = base + rand(0, 4);
-
-    // 方向恒定「向左下」，只做小幅角度抖动，不做任何反向/大角度转向。
-    // 竖屏斜率保持与原版一致（0.95~1.35），覆盖问题靠出生点解决，不动行进方向。
     const slope = portrait ? rand(0.95, 1.35) : rand(0.55, 0.90);
 
-    // ---------- 只在出生位置上做文章，保证轨迹能穿过中央和右下 ----------
     const r = Math.random();
 
     if (r < 0.42) {
-      // A. 上边缘入场：铺满整条上边并左右外扩，负责「上半屏 + 中央」
       this.x = rand(-0.15 * W, 1.35 * W);
       this.y = initial ? rand(-0.45 * H, -0.02 * H) : rand(-0.60 * H, -0.05 * H);
     } else if (r < 0.86) {
-      // B. 右边缘入场（核心改动）：
-      // 从屏幕右外侧切入，起点 y 可以一直低到 0.8H。
-      // 由于方向仍是左下，它进入画面后横越右半屏、
-      // 在 y 较低时会直接扫过「右下角」，从而补上原来永远到不了的区域。
       this.x = W + rand(10, 0.35 * W);
       this.y = rand(-0.05 * H, 0.80 * H);
     } else {
-      // C. 少量直接在屏幕内出现：雨刚起时让中间 / 右下立刻就有流星
       this.x = rand(0.15 * W, W);
       this.y = rand(0, 0.60 * H);
     }
 
-    this.vx = -speed;                             // 恒定向左
-    this.vy = speed * slope;                      // 恒定向下，斜率仅小幅随机
+    this.vx = -speed;
+    this.vy = speed * slope;
     this.size = rand(1.2, 2.4);
     this.trail = [];
     this.delay = Math.floor(rand(0, 140));
@@ -592,7 +684,6 @@ class Meteor {
     this.x += this.vx * f;
     this.y += this.vy * f;
 
-    // 出界回收：方向恒定左下，只需判断左边界与下边界
     if (this.x < -260 || this.y > H + 260) {
       if (meteorRainTimer > 0) this.reset(false);
       else this.dead = true;
@@ -608,7 +699,6 @@ class Meteor {
     const dy = head.y - tail.y;
     const len = Math.hypot(dx, dy);
 
-    // 拖尾四边形
     if (len > 4) {
       const nx = -dy / len, ny = dx / len;
       const w = this.size * 1.7;
@@ -627,7 +717,6 @@ class Meteor {
       ctx.fill();
     }
 
-    // 头部光晕
     const g = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, this.size * 6);
     g.addColorStop(0, 'rgba(255,255,255,0.95)');
     g.addColorStop(0.25, 'rgba(232,240,255,0.5)');
@@ -637,7 +726,6 @@ class Meteor {
     ctx.arc(head.x, head.y, this.size * 6, 0, TAU);
     ctx.fill();
 
-    // 核心白点
     ctx.fillStyle = 'rgba(255,255,255,1)';
     ctx.beginPath();
     ctx.arc(head.x, head.y, this.size * 0.75, 0, TAU);
@@ -645,7 +733,6 @@ class Meteor {
   }
 }
 
-// 统一填充：让 48 颗流星在时间轴上均匀铺开，整场持续都有流星
 function refillMeteors() {
   meteors = [];
   for (let i = 0; i < METEOR_COUNT; i++) meteors.push(new Meteor());
@@ -653,8 +740,8 @@ function refillMeteors() {
   const fast = Math.min(12, n);
   for (let i = 0; i < n; i++) {
     meteors[i].delay = i < fast
-      ? Math.floor(rand(0, 14))                                   // 前 12 颗立刻出发，开雨即有画面
-      : Math.floor(((i - fast) / Math.max(1, n - fast)) * 260)     // 其余 0~4.3 秒内均匀铺开
+      ? Math.floor(rand(0, 14))
+      : Math.floor(((i - fast) / Math.max(1, n - fast)) * 260)
         + Math.floor(rand(0, 20));
   }
 }
@@ -875,10 +962,8 @@ function drawTopStar(t, cos, sin) {
   const R = clamp(Math.min(W, H) * 0.038 * (CAM_Z / vz), 6, Math.min(W, H) * 0.07);
   const pulse = 0.88 + 0.12 * Math.sin(t * 2.4);
 
-  // 记录屏幕坐标用于点击检测
   starScreen = { x: sx, y: sy, r: R };
 
-  // 光晕
   const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R * 5.5);
   g.addColorStop(0, 'rgba(255,248,210,0.42)');
   g.addColorStop(0.25, 'rgba(255,215,110,0.13)');
@@ -889,7 +974,6 @@ function drawTopStar(t, cos, sin) {
   ctx.arc(sx, sy, R * 5.5, 0, TAU);
   ctx.fill();
 
-  // 旋转光芒
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(sw.spin * 0.35 + t * 0.3);
@@ -912,7 +996,6 @@ function drawTopStar(t, cos, sin) {
   }
   ctx.restore();
 
-  // 五角星本体
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(sw.spin + Math.sin(t * 0.6) * 0.08);
@@ -955,6 +1038,108 @@ function drawSnow(t, dt) {
   }
 }
 
+// ================= 控制按钮：全屏 / 横竖屏 =================
+const controlsEl = document.getElementById('controls');
+const btnFull = document.getElementById('btnFull');
+const btnRotate = document.getElementById('btnRotate');
+let controlsTimer = null;
+
+function showControls() {
+  if (wishOpen) return;
+  controlsEl.classList.remove('hidden');
+  resetControlsTimer();
+}
+
+function hideControls() {
+  controlsEl.classList.add('hidden');
+  if (controlsTimer) { clearTimeout(controlsTimer); controlsTimer = null; }
+}
+
+function resetControlsTimer() {
+  if (controlsTimer) clearTimeout(controlsTimer);
+  controlsTimer = setTimeout(() => {
+    if (!wishOpen) controlsEl.classList.add('hidden');
+  }, 5000);
+}
+
+function toggleFullscreen() {
+  const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (!isFull) {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (req) {
+      try {
+        const r = req.call(el);
+        if (r && r.catch) r.catch(() => {});
+      } catch (e) {}
+    }
+  } else {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) {
+      try {
+        const r = exit.call(document);
+        if (r && r.catch) r.catch(() => {});
+      } catch (e) {}
+    }
+  }
+  showControls();
+}
+
+function toggleOrientation() {
+  const wantLandscape = window.innerHeight > window.innerWidth;
+  const target = wantLandscape ? 'landscape' : 'portrait';
+  showControls();
+
+  const apply = () => {
+    if (screen.orientation && screen.orientation.lock) {
+      try {
+        screen.orientation.lock(target).then(() => {
+          setTimeout(() => {
+            try { screen.orientation.unlock(); } catch (e) {}
+          }, 600);
+        }).catch(() => {});
+      } catch (e) {}
+    }
+  };
+
+  const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (!isFull) {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) {
+      try {
+        const r = req.call(el);
+        if (r && r.then) r.then(apply).catch(apply);
+        else apply();
+      } catch (e) { apply(); }
+    } else {
+      apply();
+    }
+  } else {
+    apply();
+  }
+}
+
+btnFull.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleFullscreen();
+});
+btnRotate.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleOrientation();
+});
+
+// 阻止按钮上的按下事件冒泡到画布（防止误触旋转）
+controlsEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+
+function onFullscreenChange() {
+  const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  btnFull.classList.toggle('is-active', isFull);
+  showControls();
+}
+document.addEventListener('fullscreenchange', onFullscreenChange);
+document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
 // ================= 许愿 UI =================
 const wishOverlay = document.getElementById('wishOverlay');
 const wishInput   = document.getElementById('wishInput');
@@ -963,7 +1148,6 @@ const wishSubmit  = document.getElementById('wishSubmit');
 const toastEl     = document.getElementById('toast');
 let toastTimer = null;
 
-// ---------- iOS 键盘避让：让遮罩只覆盖「键盘上方的可见区域」 ----------
 function syncViewport() {
   const vv = window.visualViewport;
   if (!vv) return;
@@ -990,20 +1174,18 @@ function openWishInput() {
   wishOpen = true;
 
   const nowMs = performance.now();
-  wishGuardUntil   = nowMs + 500;   // 开窗后 0.5s 内忽略遮罩空白点击（双击第二下不会把窗关掉）
-  burstBlockUntil  = nowMs + 700;   // 0.7s 内不允许绽放（避免残留 lastTap 配对成双击）
-  canvasBlockUntil = nowMs + 300;   // 0.3s 内忽略画布按下（防穿透）
-  lastTap = 0;                      // 清掉双击计时
+  wishGuardUntil   = nowMs + 500;
+  burstBlockUntil  = nowMs + 700;
+  canvasBlockUntil = nowMs + 300;
+  lastTap = 0;
+
+  hideControls();
 
   wishOverlay.classList.add('show');
   wishOverlay.setAttribute('aria-hidden', 'false');
-  wishInput.value = '';
-  syncViewport();                                    // 先按当前可视区把弹窗摆到键盘上方
-
-  // 关键修复：必须在用户手势的同步调用栈里 focus()。
-  // 原写法 setTimeout(..., 60) 已脱离手势上下文，iOS 会拒绝弹出键盘。
+  wishInput.value = pendingWish || '';
+  syncViewport();
   focusWishInput();
-  // 兜底：少数安卓 WebView 在 opacity 过渡起点聚焦会失败，下一帧再补一次
   requestAnimationFrame(() => {
     if (wishOpen && document.activeElement !== wishInput) focusWishInput();
   });
@@ -1020,16 +1202,17 @@ function focusWishInput() {
 function closeWishInput() {
   if (!wishOpen) return;
   wishOpen = false;
-  lastTap = 0;                                     // 关窗后清空双击计时，避免与后续点击配对误炸
+  lastTap = 0;
   wishOverlay.classList.remove('show');
   wishOverlay.setAttribute('aria-hidden', 'true');
   try { wishInput.blur(); } catch (e) {}
 
-  setTimeout(resetViewport, 380);                  // 等淡出结束再还原尺寸，避免卡片在淡出中跳动
+  setTimeout(resetViewport, 380);
+  showControls();
 
   if (pendingResize) {
     pendingResize = false;
-    setTimeout(resize, 120);
+    setTimeout(handleResize, 400);
   }
 }
 
@@ -1045,21 +1228,96 @@ function startMeteorRain() {
   refillMeteors();
 }
 
-function submitWish() {
-  const val = wishInput.value.trim();
+// 上次没寄出去的愿望，重开弹窗时回填，避免白写
+let pendingWish = '';
+let wishSending = false;
+
+function wishCfg() {
+  const c = window.WISH_CONFIG;
+  return (c && typeof c === 'object') ? c : {};
+}
+
+function wishCooldownLeft() {
+  let last = 0;
+  try { last = +(localStorage.getItem('wishLastAt') || 0) || 0; } catch (e) {}
+  const gap = +wishCfg().cooldownMs || 15000;
+  return Math.max(0, last + gap - Date.now());
+}
+
+function wishSentAtNow() {
+  try { localStorage.setItem('wishLastAt', String(Date.now())); } catch (e) {}
+}
+
+function finishWish(ok) {
   closeWishInput();
-  // 关掉弹窗后（可能触发延迟 resize），再启动流星雨，避免刚生成的流星被重建
   setTimeout(() => {
     startMeteorRain();
-    showToast(val ? '愿望已寄往星空 ✨' : '流星雨来了 ✨');
-  }, 0);
+    showToast(ok ? '愿望已寄往星空 ✨' : '愿望没寄出去，再试一次 ✨');
+  }, 350);
+}
+
+async function submitWish() {
+  if (wishSending) return;
+  const val = (wishInput.value || '').trim();
+  if (!val) {
+    closeWishInput();
+    setTimeout(() => { startMeteorRain(); showToast('流星雨来了 ✨'); }, 350);
+    return;
+  }
+
+  const endpoint = String(wishCfg().endpoint || '').trim();
+
+  // 没配收件地址时保持原样：只播动画，不发请求
+  if (!endpoint) { pendingWish = ''; finishWish(true); return; }
+
+  // 蜜罐被填 = 机器人在提交，静默丢弃，不给任何提示
+  const hp = document.getElementById('wishHp');
+  if (hp && hp.value) { pendingWish = ''; closeWishInput(); return; }
+
+  if (wishCooldownLeft() > 0) {
+    closeWishInput();
+    setTimeout(() => showToast('刚许过愿了，稍后再来 ✨'), 350);
+    return;
+  }
+
+  wishSending = true;
+  wishSubmit.disabled = true;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        wish: val,
+        _subject: wishCfg().subject || '圣诞树 · 新愿望',
+        _template: 'table',
+        _captcha: 'false',
+        page: location.href,
+        time: new Date().toLocaleString('zh-CN', { hour12: false })
+      }),
+      signal: ctrl.signal
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    wishSentAtNow();
+    pendingWish = '';
+    finishWish(true);
+  } catch (err) {
+    pendingWish = val;
+    finishWish(false);
+  } finally {
+    clearTimeout(timer);
+    wishSending = false;
+    wishSubmit.disabled = false;
+  }
 }
 
 wishSubmit.addEventListener('click', submitWish);
 wishCancel.addEventListener('click', closeWishInput);
 wishOverlay.addEventListener('click', (e) => {
-  if (e.target !== wishOverlay) return;              // 只处理点在空白遮罩上
-  if (performance.now() < wishGuardUntil) return;    // 开窗瞬间的穿透点击直接忽略
+  if (e.target !== wishOverlay) return;
+  if (performance.now() < wishGuardUntil) return;
   closeWishInput();
 });
 wishInput.addEventListener('keydown', (e) => {
@@ -1071,9 +1329,6 @@ function hitStar(px, py) {
   if (!starScreen) return false;
   const dx = px - starScreen.x;
   const dy = py - starScreen.y;
-  // 命中半径要贴合「用户看到的东西」：星体本身 R，但四周光芒画到 4.8R、光晕到 5.5R。
-  // 取 3.2R：既覆盖大部分可见光芒，又不会把整片天空都算进去。
-  // 下限 44px 保证小屏（R≈14）也点得中；上限 120px 防止在桌面端框太大。
   const r = clamp(starScreen.r * 3.2, 44, 120);
   return dx * dx + dy * dy <= r * r;
 }
@@ -1087,14 +1342,12 @@ function frame(now) {
   lastNow = now;
   const t = now / 1000;
 
-  // -------- 时间线 --------
   if (G.starT >= 0) {
     G.starT += DT;
     if (G.starT >= GATHER_END) G.starT = -1;
   }
   const gElapsed = G.starT >= 0 ? Math.max(0, G.starT - STAR_SPIN_END) : 0;
 
-  // -------- 旋转 --------
   if (!dragging && !wishOpen) {
     const target = G.starT < 0 ? AUTO_ROT : 0;
     rotVel += (target - rotVel) * Math.min(1, DT * 3);
@@ -1104,7 +1357,6 @@ function frame(now) {
   const cos = Math.cos(rot);
   const sin = Math.sin(rot);
 
-  // -------- 背景 --------
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
   ctx.fillStyle = bgGrad;
@@ -1112,37 +1364,30 @@ function frame(now) {
 
   drawBgStars(t);
 
-  // -------- 流星雨（背景层）--------
   if (meteorRainTimer > 0) meteorRainTimer = Math.max(0, meteorRainTimer - DT);
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = 1;
   drawMeteorRain(DT);
 
-  // -------- 地面 --------
   ctx.globalCompositeOperation = 'source-over';
   drawGround();
 
-  // -------- 缓动系数 --------
   const kHome = 1 - Math.exp(-2.6 * DT);
   const kBurst = 1 - Math.exp(-1.8 * DT);
 
-  // -------- 树体 --------
   drawLeaves(cos, sin, t, kHome, kBurst, gElapsed);
 
-  // -------- 发光元素 --------
   ctx.globalCompositeOperation = 'lighter';
   drawLights(cos, sin, t, kHome, kBurst, gElapsed);
   drawOrns(cos, sin, t, kHome, kBurst, gElapsed);
   drawDust(cos, sin, t, kHome, kBurst, gElapsed);
   drawTopStar(t, cos, sin);
 
-  // -------- 雪 --------
   ctx.globalCompositeOperation = 'source-over';
   drawSnow(t, DT);
 
   ctx.globalAlpha = 1;
 
-  // 弹窗打开时降帧，避免在看不见的情况下继续满速耗电
   if (wishOpen) {
     setTimeout(() => requestAnimationFrame(frame), 40);
   } else {
@@ -1153,7 +1398,8 @@ function frame(now) {
 // ================= 交互 =================
 function onDown(e) {
   if (wishOpen) return;
-  if (performance.now() < canvasBlockUntil) return;   // 弹窗刚开的瞬间忽略穿透按下
+  if (performance.now() < canvasBlockUntil) return;
+  showControls();
   dragging = true;
   lastPX = e.clientX;
   downX = e.clientX;
@@ -1174,7 +1420,7 @@ function onMove(e) {
 }
 
 function onUp(e) {
-  if (!dragging) return;                              // 只处理确实按下过的指针
+  if (!dragging) return;
   dragging = false;
   try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
 
@@ -1182,23 +1428,19 @@ function onUp(e) {
   if (moved) return;
 
   const now = performance.now();
-  if (now - downTime > 600) return;                   // 长按不算点击
+  if (now - downTime > 600) return;
 
   const px = e.clientX;
   const py = e.clientY;
 
-  // 1) 单击星星：立即打开许愿框
   if (G.starT < 0 && hitStar(px, py)) {
     lastTap = 0;
     openWishInput();
     return;
   }
 
-  // 2) 空白处双击：触发绽放动画
-  if (now < burstBlockUntil) { lastTap = 0; return; }  // 刚开/关过许愿框，屏蔽残留配对
+  if (now < burstBlockUntil) { lastTap = 0; return; }
 
-  // lastTap !== 0 才能配对：否则页面刚加载时 lastTap=0 会被当成「刚刚点过」，
-  // 第一次单击就直接炸树
   if (lastTap !== 0 && now - lastTap < 320) {
     lastTap = 0;
     if (G.starT < 0) triggerBurst();
@@ -1217,12 +1459,12 @@ canvas.addEventListener('pointercancel', (e) => {
 
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => {
-  if (!wishOpen) e.preventDefault();                 // 弹窗打开时放行，否则输入框无法选字
+  if (!wishOpen) e.preventDefault();
 }, { passive: false });
 
 // ================= 启动 =================
 let resizeTimer = null;
-function debouncedResize() {                         // 防抖：旋转屏幕时 resize + orientationchange 不会连续重建两次
+function debouncedResize() {
   if (resizeTimer) clearTimeout(resizeTimer);
   resizeTimer = setTimeout(handleResize, 120);
 }
@@ -1230,8 +1472,9 @@ function debouncedResize() {                         // 防抖：旋转屏幕时
 window.addEventListener('resize', debouncedResize);
 window.addEventListener('orientationchange', () => setTimeout(debouncedResize, 200));
 
-resize();
+fullResize();
 requestAnimationFrame(frame);
+showControls();
 
 setTimeout(() => {
   const tip = document.getElementById('tip');
