@@ -240,6 +240,9 @@
 (function () {
 'use strict';
 
+// 许愿表单（飞书多维表格表单）
+const WISH_FORM_URL = 'https://my.feishu.cn/share/base/shrcn1z7EPgbfl4G5gMhfcjxDFk';
+
 // ================= 常量 =================
 const TAU = Math.PI * 2;
 const CAM_Z = 3.4;
@@ -1225,12 +1228,50 @@ function startMeteorRain() {
   refillMeteors();
 }
 
+// 打开飞书许愿表单（新标签页，手机端会唤起飞书）
+function openWishForm() {
+  try {
+    const a = document.createElement('a');
+    a.href = WISH_FORM_URL;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) {
+    try { window.open(WISH_FORM_URL, '_blank'); } catch (e2) {}
+  }
+}
+
+// 把页面里写好的字复制走，方便粘到表单
+function copyWishText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+      return;
+    }
+  } catch (e) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (!ok) throw new Error('copy failed');
+  } catch (e) {}
+}
+
 function submitWish() {
   const val = wishInput.value.trim();
+  openWishForm();
+  if (val) copyWishText(val);
   closeWishInput();
   setTimeout(() => {
     startMeteorRain();
-    showToast(val ? '愿望已寄往星空 ✨' : '流星雨来了 ✨');
+    showToast(val ? '愿望已复制，粘到表单就好 ✨' : '去表单里写下愿望 ✨');
   }, 350);
 }
 
