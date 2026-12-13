@@ -228,8 +228,6 @@
            placeholder="写下愿望，让流星带走它…"
            autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
            enterkeyhint="done">
-    <input id="wishHp" type="text" tabindex="-1" aria-hidden="true" autocomplete="off"
-           style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;">
     <div class="wish-actions">
       <button class="wish-cancel" id="wishCancel">取 消</button>
       <button class="wish-submit" id="wishSubmit">许 愿</button>
@@ -238,7 +236,6 @@
 </div>
 <div class="toast" id="toast">愿望已寄往星空 ✨</div>
 
-<script src="wish-config.js"></script>
 <script>
 (function () {
 'use strict';
@@ -1183,7 +1180,7 @@ function openWishInput() {
 
   wishOverlay.classList.add('show');
   wishOverlay.setAttribute('aria-hidden', 'false');
-  wishInput.value = pendingWish || '';
+  wishInput.value = '';
   syncViewport();
   focusWishInput();
   requestAnimationFrame(() => {
@@ -1228,89 +1225,13 @@ function startMeteorRain() {
   refillMeteors();
 }
 
-// 上次没寄出去的愿望，重开弹窗时回填，避免白写
-let pendingWish = '';
-let wishSending = false;
-
-function wishCfg() {
-  const c = window.WISH_CONFIG;
-  return (c && typeof c === 'object') ? c : {};
-}
-
-function wishCooldownLeft() {
-  let last = 0;
-  try { last = +(localStorage.getItem('wishLastAt') || 0) || 0; } catch (e) {}
-  const gap = +wishCfg().cooldownMs || 15000;
-  return Math.max(0, last + gap - Date.now());
-}
-
-function wishSentAtNow() {
-  try { localStorage.setItem('wishLastAt', String(Date.now())); } catch (e) {}
-}
-
-function finishWish(ok) {
+function submitWish() {
+  const val = wishInput.value.trim();
   closeWishInput();
   setTimeout(() => {
     startMeteorRain();
-    showToast(ok ? '愿望已寄往星空 ✨' : '愿望没寄出去，再试一次 ✨');
+    showToast(val ? '愿望已寄往星空 ✨' : '流星雨来了 ✨');
   }, 350);
-}
-
-async function submitWish() {
-  if (wishSending) return;
-  const val = (wishInput.value || '').trim();
-  if (!val) {
-    closeWishInput();
-    setTimeout(() => { startMeteorRain(); showToast('流星雨来了 ✨'); }, 350);
-    return;
-  }
-
-  const endpoint = String(wishCfg().endpoint || '').trim();
-
-  // 没配收件地址时保持原样：只播动画，不发请求
-  if (!endpoint) { pendingWish = ''; finishWish(true); return; }
-
-  // 蜜罐被填 = 机器人在提交，静默丢弃，不给任何提示
-  const hp = document.getElementById('wishHp');
-  if (hp && hp.value) { pendingWish = ''; closeWishInput(); return; }
-
-  if (wishCooldownLeft() > 0) {
-    closeWishInput();
-    setTimeout(() => showToast('刚许过愿了，稍后再来 ✨'), 350);
-    return;
-  }
-
-  wishSending = true;
-  wishSubmit.disabled = true;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({
-        wish: val,
-        _subject: wishCfg().subject || '圣诞树 · 新愿望',
-        _template: 'table',
-        _captcha: 'false',
-        page: location.href,
-        time: new Date().toLocaleString('zh-CN', { hour12: false })
-      }),
-      signal: ctrl.signal
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    wishSentAtNow();
-    pendingWish = '';
-    finishWish(true);
-  } catch (err) {
-    pendingWish = val;
-    finishWish(false);
-  } finally {
-    clearTimeout(timer);
-    wishSending = false;
-    wishSubmit.disabled = false;
-  }
 }
 
 wishSubmit.addEventListener('click', submitWish);
