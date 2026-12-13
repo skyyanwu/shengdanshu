@@ -236,12 +236,13 @@
 </div>
 <div class="toast" id="toast">愿望已寄往星空 ✨</div>
 
+<script src="wish-link.js"></script>
 <script>
 (function () {
 'use strict';
 
-// 许愿表单（飞书多维表格表单）
-const WISH_FORM_URL = 'https://my.feishu.cn/share/base/shrcn1z7EPgbfl4G5gMhfcjxDFk';
+// 许愿表单地址写在 wish-link.js 里，这里只负责跳转
+const FORM_URL = (typeof window.WISH_FORM_URL === 'string' && window.WISH_FORM_URL) ? window.WISH_FORM_URL : '';
 
 // ================= 常量 =================
 const TAU = Math.PI * 2;
@@ -1230,16 +1231,18 @@ function startMeteorRain() {
 
 // 打开飞书许愿表单（新标签页，手机端会唤起飞书）
 function openWishForm() {
+  if (!FORM_URL) return false;
   try {
     const a = document.createElement('a');
-    a.href = WISH_FORM_URL;
+    a.href = FORM_URL;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     document.body.appendChild(a);
     a.click();
     a.remove();
+    return true;
   } catch (e) {
-    try { window.open(WISH_FORM_URL, '_blank'); } catch (e2) {}
+    try { window.open(FORM_URL, '_blank'); return true; } catch (e2) { return false; }
   }
 }
 
@@ -1258,20 +1261,19 @@ function copyWishText(text) {
     ta.style.left = '-9999px';
     document.body.appendChild(ta);
     ta.select();
-    const ok = document.execCommand('copy');
+    document.execCommand('copy');
     ta.remove();
-    if (!ok) throw new Error('copy failed');
   } catch (e) {}
 }
 
 function submitWish() {
   const val = wishInput.value.trim();
-  openWishForm();
-  if (val) copyWishText(val);
+  const opened = openWishForm();
+  if (val && opened) copyWishText(val);
   closeWishInput();
   setTimeout(() => {
     startMeteorRain();
-    showToast(val ? '愿望已复制，粘到表单就好 ✨' : '去表单里写下愿望 ✨');
+    showToast(val && opened ? '愿望已复制，粘到表单就好 ✨' : '去表单里写下愿望 ✨');
   }, 350);
 }
 
