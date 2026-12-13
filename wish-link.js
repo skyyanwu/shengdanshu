@@ -1,57 +1,33 @@
-/* 许愿表单地址（飞书多维表格表单，匿名可填） */
-window.WISH_FORM_URL = 'https://my.feishu.cn/share/base/shrcn1z7EPgbfl4G5gMhfcjxDFk';
+/* 已停用飞书表单：此文件只负责把提示文案复原成原版，无任何网络请求 */
+window.WISH_FORM_URL = '';
 
-/* 兜底接管「许愿」按钮：复制已写内容 + 同标签跳转，避免新标签被内置浏览器拦截 */
 (function () {
   'use strict';
-  var URL_ = window.WISH_FORM_URL;
+  var remembered = '';
 
-  function copyText(t) {
-    if (!t) return;
-    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).catch(function () {}); return; } } catch (e) {}
-    try {
-      var ta = document.createElement('textarea');
-      ta.value = t; ta.style.position = 'fixed'; ta.style.left = '-9999px';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); } catch (e2) {}
-      ta.remove();
-    } catch (e3) {}
-  }
-
-  function go(t) {
-    copyText(t);
-    var tip = document.getElementById('toast');
-    if (tip) { tip.textContent = t ? '愿望已复制，正在打开表单 ✨' : '正在打开表单 ✨'; tip.classList.add('show'); }
-    setTimeout(function () { window.location.href = URL_; }, 240);
-  }
-
-  function val() {
+  // 记录用户在输入框里写的内容（点“许愿”或按回车时）
+  function capture(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('#wishSubmit') : null;
+    if (!btn && !(e.key === 'Enter' && e.target && e.target.id === 'wishInput')) return;
     var i = document.getElementById('wishInput');
-    return i ? i.value.trim() : '';
+    remembered = i ? i.value.trim() : '';
   }
+  document.addEventListener('click', capture, true);
+  document.addEventListener('keydown', capture, true);
 
-  function grab(e) {
-    var el = e.target && e.target.closest ? e.target.closest('#wishSubmit') : null;
-    if (!el) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-    go(val());
+  // 把新版提示文案换回原版
+  var MAP = { '去表单里写下愿望 ✨': 1, '愿望已复制，粘到表单就好 ✨': 1 };
+  function fixText(node) {
+    var t = node.textContent;
+    if (!MAP[t]) return;
+    node.textContent = remembered ? '愿望已寄往星空 ✨' : '流星雨来了 ✨';
   }
-
-  function key(e) {
-    if (e.key !== 'Enter') return;
-    if (!e.target || e.target.id !== 'wishInput') return;
-    e.preventDefault();
-    e.stopPropagation();
-    go(val());
-  }
-
   function init() {
-    document.addEventListener('click', grab, true);
-    document.addEventListener('keydown', key, true);
+    var toast = document.getElementById('toast');
+    if (!toast) return;
+    new MutationObserver(function () { fixText(toast); })
+      .observe(toast, { childList: true, characterData: true, subtree: true });
   }
-
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
